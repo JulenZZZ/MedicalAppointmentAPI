@@ -28,7 +28,15 @@ namespace AppointmentAPI
 
             // --- CONFIGURACIÓN DE JWT ---
             var jwtSettings = builder.Configuration.GetSection("Jwt");
-            var key = Encoding.UTF8.GetBytes(jwtSettings["Key"] ?? "ClaveSecretaPorDefectoSuperLargaYSeguraParaDesarrolloLocal2026!");
+            // Sin clave de respaldo: si falta, la API no arranca en vez de firmar tokens con una clave pública.
+            // Local: dotnet user-secrets set "Jwt:Key" "<clave>"  |  Azure: variable de entorno Jwt__Key
+            var jwtKey = jwtSettings["Key"];
+            if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+            {
+                throw new InvalidOperationException(
+                    "Jwt:Key is missing or shorter than 32 bytes. Configure it with user-secrets locally or the Jwt__Key app setting in Azure.");
+            }
+            var key = Encoding.UTF8.GetBytes(jwtKey);
 
             builder.Services.AddAuthentication(options =>
             {
