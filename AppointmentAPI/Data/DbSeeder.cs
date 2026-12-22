@@ -291,6 +291,24 @@ namespace AppointmentAPI.Data
                 await context.SaveChangesAsync();
             }
 
+            // 1b. CUENTA DEMO DE MÉDICO (rol Doctor, contraseña: Doctor123!). Se vincula con su ficha por el email.
+            const string demoDoctorEmail = "emily.carter@yourmed.com";
+            var demoDoctor = await context.Doctors.FirstOrDefaultAsync(d => d.Email == demoDoctorEmail && d.IsActive);
+            if (demoDoctor != null && !await context.Users.AnyAsync(u => u.Email == demoDoctorEmail))
+            {
+                var demoDoctorUser = new User
+                {
+                    Name = demoDoctor.Name,
+                    Email = demoDoctorEmail,
+                    Role = Roles.Doctor,
+                    CreatedAt = nowUtc,
+                    PasswordHash = string.Empty
+                };
+                demoDoctorUser.PasswordHash = new PasswordHasher<User>().HashPassword(demoDoctorUser, "Doctor123!");
+                context.Users.Add(demoDoctorUser);
+                await context.SaveChangesAsync();
+            }
+
             // 2. LIMPIEZA DE FRANJAS LIBRES CADUCADAS (Evita ofrecer turnos pasados sin borrar historial)
             var expiredFreeSlots = await context.TimeSlots
                 .Where(ts => ts.IsAvailable &&
